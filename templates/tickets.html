@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Support Tickets | IT Helpdesk{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="section-tag">SUPPORT MANAGEMENT</div>
+        <h1>Support Tickets</h1>
+        <p>View, track and manage IT support requests.</p>
+    </div>
+
+    <a href="{{ url_for('new_ticket') }}" class="primary-btn">
+        + Raise New Ticket
+    </a>
+</div>
+
+<div class="content-card">
+
+    <div class="card-heading">
+        <div>
+            <h2>All Support Tickets</h2>
+            <p>{{ tickets|length }} ticket(s) found</p>
+        </div>
+    </div>
+
+    {% if tickets %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Ticket ID</th>
+                    <th>Issue Details</th>
+
+                    {% if session.get('role') == 'admin' %}
+                    <th>Reported By</th>
+                    {% endif %}
+
+                    <th>Priority</th>
+                    <th>Status</th>
+
+                    {% if session.get('role') == 'admin' %}
+                    <th>Manage Ticket</th>
+                    {% endif %}
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for ticket in tickets %}
+
+                <tr>
+                    <td class="ticket-id">
+                        #TKT-{{ "%04d"|format(ticket.id) }}
+                    </td>
+
+                    <td>
+                        <strong>{{ ticket.title }}</strong>
+
+                        <small class="table-subtitle">
+                            {{ ticket.category }}
+                            · {{ ticket.created_at }}
+                        </small>
+
+                        <small class="table-subtitle">
+                            {{ ticket.description }}
+                        </small>
+                    </td>
+
+                    {% if session.get('role') == 'admin' %}
+                    <td>
+                        <button
+                            type="button"
+                            class="profile-trigger"
+                            data-name="{{ ticket.employee_name }}"
+                            data-email="{{ ticket.employee_email }}"
+                            data-role="{{ ticket.employee_role }}"
+                            data-created="{{ ticket.employee_created_at }}"
+                            data-total="{{ ticket.total_tickets }}"
+                            data-open="{{ ticket.open_tickets }}"
+                            data-progress="{{ ticket.progress_tickets }}"
+                            data-resolved="{{ ticket.resolved_tickets }}"
+                        >
+                            {{ ticket.employee_name }}
+                            <span class="profile-link-icon">↗</span>
+                        </button>
+                    </td>
+                    {% endif %}
+
+                    <td>
+                        <span class="priority priority-{{ ticket.priority|lower }}">
+                            {{ ticket.priority }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="status status-{{ ticket.status|lower|replace(' ', '-') }}">
+                            {{ ticket.status }}
+                        </span>
+                    </td>
+
+                    {% if session.get('role') == 'admin' %}
+                    <td>
+                        <form
+                            method="POST"
+                            action="{{ url_for('update_ticket', ticket_id=ticket.id) }}"
+                            class="ticket-manage-form"
+                        >
+
+                            <input
+                                type="text"
+                                name="assigned_to"
+                                placeholder="Assign to"
+                                value="{{ ticket.assigned_to or '' }}"
+                                aria-label="Assigned support person"
+                            >
+
+                            <select name="status" aria-label="Ticket status">
+
+                                <option value="Open"
+                                    {% if ticket.status == 'Open' %}selected{% endif %}>
+                                    Open
+                                </option>
+
+                                <option value="In Progress"
+                                    {% if ticket.status == 'In Progress' %}selected{% endif %}>
+                                    In Progress
+                                </option>
+
+                                <option value="Resolved"
+                                    {% if ticket.status == 'Resolved' %}selected{% endif %}>
+                                    Resolved
+                                </option>
+
+                            </select>
+
+                            <button type="submit" class="small-btn">
+                                Update
+                            </button>
+
+                        </form>
+                    </td>
+                    {% endif %}
+
+                </tr>
+
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        <div class="empty-icon">▤</div>
+
+        <h3>No support tickets found</h3>
+
+        <p>There are currently no tickets to display.</p>
+
+        <a href="{{ url_for('new_ticket') }}" class="primary-btn">
+            Create New Ticket
+        </a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<!-- EMPLOYEE PROFILE MODAL -->
+
+<div class="profile-modal" id="profileModal" aria-hidden="true">
+
+    <div class="profile-modal-backdrop" data-close-profile></div>
+
+    <div
+        class="profile-modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profileName"
+    >
+
+        <button
+            type="button"
+            class="profile-modal-close"
+            data-close-profile
+            aria-label="Close profile"
+        >
+            &times;
+        </button>
+
+        <div class="profile-modal-header">
+            <div class="profile-modal-avatar" id="profileAvatar">A</div>
+
+            <div>
+                <div class="section-tag">EMPLOYEE PROFILE</div>
+                <h2 id="profileName">Employee Name</h2>
+                <p id="profileRole">Employee</p>
+            </div>
+        </div>
+
+        <div class="profile-info">
+            <div>
+                <span>Email Address</span>
+                <strong id="profileEmail"></strong>
+            </div>
+
+            <div>
+                <span>Account Created</span>
+                <strong id="profileCreated"></strong>
+            </div>
+        </div>
+
+        <div class="profile-ticket-heading">
+            <h3>Ticket Overview</h3>
+        </div>
+
+        <div class="profile-ticket-grid">
+
+            <div class="profile-ticket-stat">
+                <strong id="profileTotal">0</strong>
+                <span>Total</span>
+            </div>
+
+            <div class="profile-ticket-stat">
+                <strong id="profileOpen">0</strong>
+                <span>Open</span>
+            </div>
+
+            <div class="profile-ticket-stat">
+                <strong id="profileProgress">0</strong>
+                <span>In Progress</span>
+            </div>
+
+            <div class="profile-ticket-stat">
+                <strong id="profileResolved">0</strong>
+                <span>Resolved</span>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

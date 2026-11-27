@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | IT Helpdesk{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="section-tag">OVERVIEW</div>
+        <h1>Dashboard</h1>
+        <p>Monitor and manage your IT support activities.</p>
+    </div>
+
+    <a href="{{ url_for('new_ticket') }}" class="primary-btn">
+        + New Ticket
+    </a>
+</div>
+
+<!-- Dashboard Statistics -->
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span>Total Tickets</span>
+            <div class="stat-icon purple">▤</div>
+        </div>
+        <div class="stat-number">{{ total }}</div>
+        <div class="stat-caption">All submitted requests</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span>Open Tickets</span>
+            <div class="stat-icon orange">◷</div>
+        </div>
+        <div class="stat-number">{{ opened }}</div>
+        <div class="stat-caption">Awaiting attention</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span>In Progress</span>
+            <div class="stat-icon blue">↻</div>
+        </div>
+        <div class="stat-number">{{ progress }}</div>
+        <div class="stat-caption">Currently being handled</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            <span>Resolved</span>
+            <div class="stat-icon green">✓</div>
+        </div>
+        <div class="stat-number">{{ resolved }}</div>
+        <div class="stat-caption">Successfully completed</div>
+    </div>
+
+</div>
+
+<!-- Information Banner -->
+{% if is_admin %}
+<div class="info-banner">
+    <div class="banner-icon">▣</div>
+
+    <div>
+        <strong>Administrator Workspace</strong>
+        <p>Review employee tickets and manage IT assets.</p>
+    </div>
+
+    <a href="{{ url_for('assets') }}">Manage Assets →</a>
+</div>
+{% else %}
+<div class="info-banner">
+    <div class="banner-icon">i</div>
+
+    <div>
+        <strong>Your Support Workspace</strong>
+        <p>Submit IT issues and track their progress here.</p>
+    </div>
+
+    <a href="{{ url_for('new_ticket') }}">Get Support →</a>
+</div>
+{% endif %}
+
+<!-- Recent Tickets -->
+<div class="content-card">
+
+    <div class="card-heading">
+        <div>
+            <h2>Recent Support Tickets</h2>
+            <p>Latest IT support requests</p>
+        </div>
+
+        <a href="{{ url_for('tickets') }}" class="text-link">
+            View all →
+        </a>
+    </div>
+
+    {% if tickets %}
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Ticket ID</th>
+                    <th>Issue</th>
+
+                    {% if is_admin %}
+                    <th>Employee</th>
+                    {% endif %}
+
+                    <th>Priority</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for ticket in tickets %}
+                <tr>
+
+                    <td class="ticket-id">
+                        #TKT-{{ "%04d"|format(ticket.id) }}
+                    </td>
+
+                    <td>
+                        <strong>{{ ticket.title }}</strong>
+                        <small class="table-subtitle">
+                            {{ ticket.category }}
+                        </small>
+                    </td>
+
+                    {% if is_admin %}
+                    <td>{{ ticket.employee_name }}</td>
+                    {% endif %}
+
+                    <td>
+                        <span class="priority priority-{{ ticket.priority|lower }}">
+                            {{ ticket.priority }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <span class="status status-{{ ticket.status|lower|replace(' ', '-') }}">
+                            {{ ticket.status }}
+                        </span>
+                    </td>
+
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+
+    <div class="empty-state">
+        <div class="empty-icon">▤</div>
+        <h3>No tickets yet</h3>
+        <p>Your support requests will appear here.</p>
+
+        <a href="{{ url_for('new_ticket') }}" class="primary-btn">
+            Create your first ticket
+        </a>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<!-- Admin Asset Summary -->
+{% if is_admin %}
+<div class="admin-note">
+    <strong>IT Asset Inventory</strong>
+
+    <span>{{ asset_count }} assets currently recorded</span>
+
+    <a href="{{ url_for('assets') }}">
+        View inventory →
+    </a>
+</div>
+{% endif %}
+
+{% endblock %}
